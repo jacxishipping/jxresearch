@@ -11,7 +11,7 @@ interface Hit {
   source_url: string;
   domain_code: string | null;
   license_category: string;
-  section_heading: string | None;
+  section_heading: string | null;
   excerpt: string;
   score: number;
 }

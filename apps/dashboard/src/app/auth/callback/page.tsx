@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { completeOidcPkceCallback } from "@/lib/auth";
 import { useDashboardStore } from "@/lib/store";
 import { ErrorBanner, LoadingState } from "@/components/ui";
 
-export default function OidcCallbackPage() {
+function OidcCallbackContent() {
   const params = useSearchParams();
   const router = useRouter();
   const setAccessToken = useDashboardStore((s) => s.setAccessToken);
@@ -28,4 +28,12 @@ export default function OidcCallbackPage() {
 
   if (error) return <ErrorBanner error={error} />;
   return <LoadingState message="Completing OIDC PKCE sign-in..." />;
+}
+
+export default function OidcCallbackPage() {
+  return (
+    <Suspense fallback={<LoadingState message="Completing OIDC PKCE sign-in..." />}>
+      <OidcCallbackContent />
+    </Suspense>
+  );
 }

@@ -1,7 +1,12 @@
 .PHONY: install dev-api dev-worker dev-dashboard migrate seed test lint docker-up docker-down tf-plan
 
+ifeq ($(OS),Windows_NT)
 PYTHON ?= .venv/Scripts/python.exe
 PYTEST ?= .venv/Scripts/pytest.exe
+else
+PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+PYTEST ?= $(shell if [ -x .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi)
+endif
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"

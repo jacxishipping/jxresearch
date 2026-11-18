@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from research_engine.core.config import Settings, get_settings
 from research_engine.core.logging import get_logger
+from research_engine.core.storage import build_storage
 from research_engine.db.models import Campaign, ResearchJob, Source
-from research_engine.orchestration.pipeline import finalize_campaign
+from research_engine.intelligence.router import ModelRouter
+from research_engine.orchestration.pipeline import ResearchPipelineRunner, finalize_campaign
 
 logger = get_logger(__name__)
 
@@ -123,3 +125,36 @@ class WorkflowOrchestrator:
                 logger.warning("temporal_stop_signal_failed", error=str(exc))
         await finalize_campaign(session, campaign)
         return campaign
+
+    async def run_pending_jobs(
+        self,
+        session: AsyncSession,
+        *,
+        campaign_id: str | None = None,
+        limit: int = 20,
+    ) -> list[ResearchJob]:
+        """Execute queued ResearchJobs in local orchestration mode."""
+        stmt = select(ResearchJob).where(ResearchJob.status == "queued")
+        if campaign_id is not None:
+            stmt = stmt.where(ResearchJob.campaign_id == campaign_id)
+        jobs = list((await session.execute(stmt.order_by(ResearchJob.created_at.asc()).limit(limit))).scalars().all())
+        if not jobs:
+            return []
+
+        runner = ResearchPipelineRunner(
+            storage=build_storage(self.settings),
+            router=ModelRouter(settings=self.settings),
+        )
+        completed: list[ResearchJob] = []
+        for job in jobs:
+            if job.campaign_id:
+                camp = await session.get(Campaign, job.campaign_id)
+                if camp is not None and camp.status in ("paused", "stopping", "completed", "cancelled"):
+                    continue
+            try:
+                updated = await runner.run_job(session, job)
+                completed.append(updated)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("local_job_execution_failed", job_id=job.id, error=str(exc))
+                completed.append(job)
+        return completed

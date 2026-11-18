@@ -120,13 +120,15 @@ class DatasetService:
             quality_sum += ex.quality_score
 
         avg_quality = round(quality_sum / total, 4) if total else 0.0
-        passed = (
-            total > 0
-            and ineligible_count == 0
-            and missing_source == 0
-            and empty_items == 0
-            and duplicate_count == 0
-            and avg_quality >= 0.4
+        passed = all(
+            (
+                total > 0,
+                ineligible_count == 0,
+                missing_source == 0,
+                empty_items == 0,
+                duplicate_count == 0,
+                avg_quality >= 0.4,
+            )
         )
 
         if passed:

@@ -1,6 +1,7 @@
 """End-to-end tests for agents, pipeline stages, approvals, dataset export, and campaign lifecycle."""
 
 import json
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select
@@ -11,7 +12,7 @@ from research_engine.collectors.base import CollectedDocument
 from research_engine.core.exceptions import ApprovalRequiredError
 from research_engine.core.licensing import LicenseCategory
 from research_engine.core.storage import LocalObjectStorage
-from research_engine.db.models import Approval, Campaign, Document, ResearchJob, TrainingExample
+from research_engine.db.models import Approval, Campaign, Document, ModelRun, ResearchJob, TrainingExample
 from research_engine.intelligence.base import (
     EmbeddingProvider,
     EmbeddingResponse,
@@ -33,6 +34,7 @@ class MockLLMAndEmbedder(LLMProvider, EmbeddingProvider):
         return True
 
     async def generate(self, request: LLMRequest) -> LLMResponse:
+        payload: dict[str, Any]
         if "prompt" in (request.json_schema or {}).get("properties", {}):
             payload = {"prompt": "How do Tailwind design tokens improve UI consistency?", "completion": "Use Tailwind theme variables mapped to design tokens."}
         else:
@@ -180,3 +182,6 @@ async def test_full_pipeline_approval_gate_and_dataset_export(db_manager, storag
 
         doc_count = (await session.execute(select(func.count(Document.id)))).scalar_one()
         assert doc_count == 1
+
+        model_run_count = (await session.execute(select(func.count(ModelRun.id)))).scalar_one()
+        assert model_run_count >= 1

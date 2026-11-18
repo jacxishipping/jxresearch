@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from research_engine.core.exceptions import BudgetExceededError, SecurityViolationError
 from research_engine.core.logging import get_logger
-from research_engine.db.models import Agent, Document, Finding
+from research_engine.db.models import Agent, Document, Finding, ModelRun
 from research_engine.intelligence.base import LLMRequest
 from research_engine.intelligence.router import ModelRouter
 
@@ -58,6 +58,7 @@ class AgentExecutionState(TypedDict, total=False):
     confidence_score: float
     handoff_next: str
     tokens_consumed: int
+    model_run_meta: dict[str, Any]
     error: str | None
 
 
@@ -125,6 +126,16 @@ class ResearchAgentRunner:
                     "technologies_detected": list(parsed.get("technologies_detected") or []),
                     "confidence_score": float(parsed.get("confidence_score", 0.75)),
                     "tokens_consumed": resp.input_tokens + resp.output_tokens,
+                    "model_run_meta": {
+                        "provider": resp.provider,
+                        "model_name": resp.model,
+                        "task_type": "complex_analysis",
+                        "input_tokens": resp.input_tokens,
+                        "output_tokens": resp.output_tokens,
+                        "estimated_cost_usd": resp.estimated_cost_usd,
+                        "latency_ms": resp.latency_ms,
+                        "fallback_used": resp.fallback_used,
+                    },
                     "handoff_next": "quality-verification-agent",
                 }
             except Exception as exc:  # noqa: BLE001
@@ -192,6 +203,24 @@ class ResearchAgentRunner:
 
         tokens = int(final_state.get("tokens_consumed", 0))
         confidence = float(final_state.get("confidence_score", 0.7))
+
+        run_meta = final_state.get("model_run_meta")
+        if isinstance(run_meta, dict):
+            session.add(
+                ModelRun(
+                    agent_id=agent.id,
+                    campaign_id=campaign_id,
+                    provider=str(run_meta.get("provider", agent.model_provider)),
+                    model_name=str(run_meta.get("model_name", agent.model_name)),
+                    task_type=str(run_meta.get("task_type", "complex_analysis")),
+                    input_tokens=int(run_meta.get("input_tokens", 0)),
+                    output_tokens=int(run_meta.get("output_tokens", 0)),
+                    estimated_cost_usd=float(run_meta.get("estimated_cost_usd", 0.0)),
+                    latency_ms=int(run_meta.get("latency_ms", 0)),
+                    status="success",
+                    fallback_used=bool(run_meta.get("fallback_used", False)),
+                )
+            )
 
         finding = Finding(
             document_id=document.id,

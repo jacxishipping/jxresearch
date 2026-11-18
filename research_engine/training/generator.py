@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from research_engine.core.licensing import LicenseCategory
 from research_engine.core.security import compute_sha256
-from research_engine.db.models import Document, Finding, TrainingExample
+from research_engine.db.models import Document, Finding, ModelRun, TrainingExample
 from research_engine.intelligence.base import LLMRequest
 from research_engine.intelligence.router import ModelRouter
 
@@ -121,6 +121,21 @@ class DatasetGenerator:
                         completion = llm_resp.parsed_json["completion"]
                         trace["model_provider"] = llm_resp.provider
                         trace["model_name"] = llm_resp.model
+                        session.add(
+                            ModelRun(
+                                agent_id=finding.agent_id,
+                                campaign_id=finding.campaign_id,
+                                provider=llm_resp.provider,
+                                model_name=llm_resp.model,
+                                task_type="research_synthesis",
+                                input_tokens=llm_resp.input_tokens,
+                                output_tokens=llm_resp.output_tokens,
+                                estimated_cost_usd=llm_resp.estimated_cost_usd,
+                                latency_ms=llm_resp.latency_ms,
+                                status="success",
+                                fallback_used=llm_resp.fallback_used,
+                            )
+                        )
                 except Exception:  # noqa: BLE001
                     pass
 

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -51,7 +50,8 @@ class DirectHTTPConnector(BaseConnector):
             if resp.status_code == 304:
                 return None
             if 300 <= resp.status_code < 400 and "location" in resp.headers:
-                redirect_target = self.validate_url(resp.headers["location"])
+                resolved_location = urljoin(canonical, resp.headers["location"])
+                redirect_target = self.validate_url(resolved_location)
                 resp = await client.get(redirect_target, headers=headers)
                 canonical = redirect_target
             resp.raise_for_status()
@@ -84,11 +84,11 @@ class DirectHTTPConnector(BaseConnector):
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.get(sitemap_url, headers={"User-Agent": self.user_agent})
                 if resp.status_code == 200 and "<urlset" in resp.text:
-                    root = ET.fromstring(resp.text)
-                    for elem in root.iter():
-                        if elem.tag.endswith("loc") and elem.text:
+                    soup = BeautifulSoup(resp.text, "xml")
+                    for loc in soup.find_all("loc"):
+                        if loc.string:
                             try:
-                                safe_url = self.validate_url(elem.text.strip())
+                                safe_url = self.validate_url(loc.string.strip())
                                 discovered.append(DiscoveredURL(url=safe_url, source_hint="sitemap"))
                                 if len(discovered) >= limit:
                                     break
