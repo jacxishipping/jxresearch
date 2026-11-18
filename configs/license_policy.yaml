@@ -1,0 +1,34 @@
+# Strict License Eligibility Policy for JXAI Training Data
+license_policy:
+  training_eligible_allowlist:
+    - "MIT"
+    - "Apache-2.0"
+    - "BSD-2-Clause"
+    - "BSD-3-Clause"
+    - "ISC"
+    - "CC0-1.0"
+    - "CC-BY-4.0"
+    - "Unlicense"
+    - "0BSD"
+    - "Python-2.0"
+    - "Zlib"
+
+  retrieval_only_licenses:
+    - "CC-BY-SA-4.0"
+    - "CC-BY-SA-3.0"
+    - "GPL-2.0"
+    - "GPL-3.0"
+    - "LGPL-3.0"
+    - "MPL-2.0"
+    - "EPL-2.0"
+
+  restricted_licenses:
+    - "AGPL-3.0"
+    - "CC-BY-NC-4.0"
+    - "CC-BY-NC-SA-4.0"
+    - "Proprietary"
+    - "All Rights Reserved"
+
+  default_unrecognized_category: "unknown_license"
+  require_human_approval_for_override: true
+  block_training_export_unless_eligible_or_approved: true

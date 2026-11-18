@@ -1,0 +1,20 @@
+# Default 30-Day Supervised Research Campaign Configuration
+default_campaign:
+  name: "JXAI Foundation 30-Day Technology Research Campaign"
+  duration_days: 30
+  daily_crawl_budget_pages: 1500
+  daily_model_budget_usd: 25.0
+  daily_token_limit: 2000000
+  max_concurrency: 8
+  approval_rules:
+    require_approval_for_new_domains: true
+    require_approval_for_unclear_license: true
+    require_approval_for_high_cost_tasks: true
+    high_cost_threshold_usd: 5.0
+    require_approval_for_code_execution: true
+    require_approval_for_dataset_publish: true
+  dataset_generation:
+    generate_knowledge_corpus: true
+    generate_instruction_dataset: true
+    train_val_test_split: [0.85, 0.10, 0.05]
+    export_formats: ["jsonl", "parquet"]

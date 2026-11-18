@@ -1,0 +1,69 @@
+# Hybrid AI Model Router Policy
+routing:
+  default_timeout_seconds: 60
+  max_retries: 3
+  backoff_base_seconds: 1.5
+
+  task_routes:
+    complex_analysis:
+      primary: "gemini"
+      fallback: "ollama"
+      max_tokens: 8192
+      temperature: 0.2
+    code_review:
+      primary: "gemini"
+      fallback: "ollama"
+      max_tokens: 4096
+      temperature: 0.1
+    research_synthesis:
+      primary: "gemini"
+      fallback: "ollama"
+      max_tokens: 8192
+      temperature: 0.25
+    dataset_evaluation:
+      primary: "gemini"
+      fallback: "ollama"
+      max_tokens: 2048
+      temperature: 0.0
+    classification:
+      primary: "ollama"
+      fallback: "gemini"
+      max_tokens: 512
+      temperature: 0.0
+    metadata_extraction:
+      primary: "ollama"
+      fallback: "gemini"
+      max_tokens: 1024
+      temperature: 0.0
+    routine_summarization:
+      primary: "ollama"
+      fallback: "gemini"
+      max_tokens: 1536
+      temperature: 0.15
+    topic_tagging:
+      primary: "ollama"
+      fallback: "gemini"
+      max_tokens: 512
+      temperature: 0.0
+
+  embeddings:
+    default_provider: "gemini"
+    fallback_provider: "ollama"
+    dimensions: 768
+    models:
+      gemini: "text-embedding-004"
+      ollama: "nomic-embed-text"
+
+  cost_per_1k_tokens_usd:
+    gemini:
+      input: 0.00125
+      output: 0.00500
+      embedding: 0.00002
+    ollama:
+      input: 0.0
+      output: 0.0
+      embedding: 0.0
+    vllm:
+      input: 0.0001
+      output: 0.0002
+      embedding: 0.0
