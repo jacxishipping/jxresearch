@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend-tests:
-    runs-on: ubuntu-latest
+    runs-on: runcloud-standard-4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +18,7 @@ jobs:
       - run: pytest -v
 
   dashboard-check:
-    runs-on: ubuntu-latest
+    runs-on: runcloud-standard-4
     defaults:
       run:
         working-directory: apps/dashboard
